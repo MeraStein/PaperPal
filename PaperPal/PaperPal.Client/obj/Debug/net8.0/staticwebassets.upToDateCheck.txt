@@ -1,0 +1,13 @@
+wwwroot\appsettings.Development.json
+wwwroot\appsettings.json
+wwwroot\assets\icons\control_icons\icon_default.png
+wwwroot\assets\icons\control_icons\images&media_icons\icon_image.png
+wwwroot\assets\icons\control_icons\text&titles_icons\icon_header.png
+wwwroot\assets\icons\control_icons\text&titles_icons\icon_paragraph.png
+wwwroot\assets\icons\control_icons\text&titles_icons\icon_quote.png
+wwwroot\assets\icons\control_icons\text&titles_icons\icon_subtitle.png
+wwwroot\assets\icons\icon_add_image.png
+wwwroot\assets\icons\icon_arrow_left.png
+wwwroot\assets\icons\icon_arrow_right.png
+wwwroot\assets\icons\icon_close.png
+wwwroot\assets\icons\icon_new_page.png

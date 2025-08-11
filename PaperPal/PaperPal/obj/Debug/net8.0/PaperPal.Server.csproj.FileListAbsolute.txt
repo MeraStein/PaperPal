@@ -1,0 +1,6 @@
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.csproj.AssemblyReference.cache
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.AssemblyInfoInputs.cache
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.AssemblyInfo.cs
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.csproj.CoreCompileInputs.cache
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\PaperPal\PaperPal\obj\Debug\net8.0\PaperPal.Server.MvcApplicationPartsAssemblyInfo.cache

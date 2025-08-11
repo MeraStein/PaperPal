@@ -1,0 +1,11 @@
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\bin\Debug\net8.0\PaperPal.Shared.deps.json
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\bin\Debug\net8.0\PaperPal.Shared.dll
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\bin\Debug\net8.0\PaperPal.Shared.pdb
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.AssemblyInfoInputs.cache
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.AssemblyInfo.cs
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.csproj.CoreCompileInputs.cache
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.dll
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\refint\PaperPal.Shared.dll
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\PaperPal.Shared.pdb
+C:\Users\meroo\OneDrive\שולחן העבודה\עבודה\פרוייקטים\PaperPalHosted\Shared\obj\Debug\net8.0\ref\PaperPal.Shared.dll

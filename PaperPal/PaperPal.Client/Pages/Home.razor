@@ -1,0 +1,814 @@
+﻿@page "/"
+
+@inject IJSRuntime _jsRuntime
+@* @inject ElementService _elementService *@
+
+@using System.Collections.Generic;
+@using PaperPal.Shared.Models;
+
+
+<div class="main" @onclick="ClickOnMain">
+
+    <div class="toolbox">
+        <img src="assets/icons/icon_new_page.png" alt="Add Page" class="icon_new_page" @onclick="ShowAddPageDialog" />
+    </div>
+
+    @if (showAddPageDialog)
+    {
+        <div class="new_page_window">
+            <div class="top_dialog">
+                <p>add new page</p>
+                <div class="div_icon_close">
+                    <img src="assets/icons/icon_close.png" alt="Close Dialog" class="icon_close" @onclick="initPageInfo" />
+                </div>
+            </div>
+
+            <label>Choose a Page Type</label>
+            <select class="custom-select" @bind="pageType">
+                <option value="CoverPage">📕 Cover Page</option>
+                <option value="Article">📰 Article</option>
+                <option value="Interview">🎤 Interview</option>
+                <option value="SerialStory">📚 Serial Story</option>
+                <option value="Story">📖 Story</option>
+                <option value="Empty">➕ Empty</option>
+            </select>
+
+
+            <br />
+            <button @onclick="ConfirmAddPage">confirm</button>
+        </div>
+    }
+
+    @if (curPage.Number > 0)
+    {
+        <div class="page-canvases">
+            <div class="controls">
+                @foreach (string category in categories)
+                {
+
+
+                    <div style="display: flex;">
+
+                        <h5>@category</h5>
+                        <span style="width: 20px; display: inline-block; text-align: center;" @onclick="() => ToggleClicked(category)">
+                            @(ToggleCategoryDict[category] ? "🔓" : "🔒")
+                        </span>
+                    </div>
+                    @if (ToggleCategoryDict[category])
+                    {
+                        @foreach (ElementTypeBase elementTypeBase in elementPerCategoryDict[category])
+                        {
+                            <div @ondragstart="e => HandleDragStart(e, null, elementTypeBase.Type)" draggable="true" style="display: flex; align-items: center;">
+                                <img src="@elementTypeBase.Icon" style="height: 24px; margin-right: 6px;" />
+                                <span>@elementTypeBase.Label</span>
+                            </div>
+                        }
+                    }
+                }
+            </div>
+
+            <div class="canvas_container">
+                @if (showContextMenu)
+                {
+                    <div class="context-menu" style="top:@menuYpx; left:@menuXpx;" @onclick="HideContextMenu">
+                        <div @onclick="DeletePage">🗑 Delete Page</div>
+                        @if (!isInMini)
+                        {
+                            <div @onclick="ClearPage">🧹 Clear Page</div>
+                        }
+                        @if (isInElement)
+                        {
+                            <div @onclick="() => DeleteElement(curElement)">✂️ Remove Element</div>
+                        }
+                    </div>
+                }
+                <div class="canvas"
+                     @ondragover:preventDefault="true"
+                     @ondrop:preventDefault="true"
+                     @ondrop="OnDrop"
+                     @oncontextmenu:preventDefault="true"
+                     @oncontextmenu="(e) => ShowContextMenu(e, curPage.Number, false)">
+
+                    @foreach (ElementTypeBase element in curPage.Elements)
+                    {
+                        bool isCurElement = (@element == curElement);
+                        double x = element.X;
+                        double y = element.Y;
+                        <div class="draggable canvas_element @(isCurElement ? "cur_element" : "")" draggable="true"
+                             style="position: absolute; margin-top:@($"{y}px"); margin-left:@($"{x}px");"
+                             @ondragstart="e => HandleDragStart(e, element, element.Type)"
+                             @oncontextmenu="@( (e) => ShowContextMenueInElement(e, element, curPage.Number) )"
+                             @onclick="(e) => ElementClicked(e, element)">
+                            @* @ref=@element.elementReference> *@
+
+                            @* @if (elementTypesInfoDict[element.Type].Tags.Contains("text")) *@
+                            @* { *@
+                            @*     <textarea contenteditable="true" *@
+                            @*     style=@element.Style *@
+                            @*     @bind=@element.Content>  *@
+                            @*         @element.Content            *@
+                            @*     </textarea> *@
+                            @* } *@
+
+                            @* @if (elementTypesInfoDict[element.Type].Tags.Contains("files")) *@
+                            @* { *@
+                            @*     if (showAddImage) *@
+                            @*     { *@
+                            @*         <label style=@element.Style> *@
+                            @*             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="white" viewBox="0 0 24 24"> *@
+                            @*                 <path d="M12 5v14m-7-7h14" stroke="white" stroke-width="2" stroke-linecap="round" /> *@
+                            @*             </svg> *@
+                            @*             <InputFile OnChange="(e) => OnInputFileChange(e, element)" style="display:none;" /> *@
+                            @*         </label> *@
+                            @*     } *@
+
+                            @*     @if (!string.IsNullOrEmpty(@element.Content)) *@
+                            @*     { *@
+
+                            @*         <div style="margin-top:15px;"> *@
+                            @*             <img @onclick="ImageClicked" src="@element.Content" alt="Selected image" *@
+                            @*             style="max-width:200px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.1); *@
+                            @*                    resize: both; overflow: auto;" /> *@
+                            @*         </div> *@
+                            @*     } *@
+                            @* } *@
+
+                        </div>
+                    }
+                    <div class="page_number">- @curPage.Number -</div>
+                </div>
+
+                <div class="pass_buttons">
+                    <img src="assets/icons/icon_arrow_left.png" class="icon_direction" @onclick="() => ChangeCurPage(curPage.Number - 1)" />
+                    <img src="assets/icons/icon_arrow_right.png" class="icon_direction" @onclick="() => ChangeCurPage(curPage.Number + 1)" />
+                </div>
+            </div>
+        </div>
+        <div class="pages_menue">
+            @foreach (PageDto page in pages)
+            {
+                int number = page.Number;
+                bool isCurPage = (@curPage == page);
+                <div class="mini_canvas @(isCurPage ? "cur_mini_canvas" : "")"
+                     @onclick="() => ChangeCurPage(number)" @oncontextmenu:preventDefault="true" @oncontextmenu="(e) => ShowContextMenu(e, number, true)">
+                    @foreach (ElementTypeBase element in page.Elements)
+                    {
+                        double x = element.X/20;
+                        double y = element.Y/20;
+                        <div class="mini_canvas_element"
+                             style="position: absolute; margin-top:@($"{y}px"); margin-left:@($"{x}px");">
+
+                            @* @foreach (ElementTypeInfo elementTypeInfo in elementTypesInfoDict.Values) *@
+                            @* { *@
+                            @*     @if (element.Type == elementTypeInfo.Type) *@
+                            @*     { *@
+                            @*         <div style="@elementTypeInfo.Style"> *@
+                            @*             @((MarkupString)element.Content) *@
+                            @*         </div> *@
+
+                            @*     } *@
+
+                            @* } *@
+                        </div>
+                    }
+                    <div class="page_number">- @number - </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // --------- jeneral --------- //
+
+    void ClickOnMain()
+    {
+        HideContextMenu();
+        curElement = new();
+    }
+
+    // ---------  context menue --------- //
+
+    bool showContextMenu = false;
+    bool isInMini = false;
+    bool isInElement = false;
+    int menuX = 0;
+    int menuY = 0;
+    string menuXpx => $"{menuX}px";
+    string menuYpx => $"{menuY}px";
+    int numPageOnRightClick = 0;
+
+    void ShowContextMenu(MouseEventArgs e, int pageNumber, bool inMini)
+    {
+        menuX = (int)e.ClientX;
+        menuY = (int)e.ClientY;
+        showContextMenu = true;
+        isInMini = inMini;
+        numPageOnRightClick = pageNumber;
+    }
+
+    void ShowContextMenueInElement(MouseEventArgs e, ElementTypeBase element, int pageNumber)
+    {
+        isInElement = true;
+        curElement = element;
+        ShowContextMenu(e, pageNumber, false);
+    }
+
+    void HideContextMenu()
+    {
+        isInElement = false;
+        isInMini = false;
+        showContextMenu = false;
+    }
+
+    // --------- control & elements --------- //
+
+    ElementTypeBase curElement = new();
+    bool showAddImage = true;
+
+    List<string> categories = new();
+    Dictionary<string, List<ElementTypeBase>> elementPerCategoryDict = new();
+
+    Dictionary<string, bool> ToggleCategoryDict = new();
+
+    void ToggleClicked(string category)
+    {
+        ToggleCategoryDict[category] = !ToggleCategoryDict[category];
+    }
+
+    async Task<ElementTypeBase> CreateElement(string type, int pageNumber, Coordinates coordinates)
+    {
+        ElementTypeBase element = new()
+            {
+                Type = type,
+                Content = $"{type} goes here",
+                X = coordinates.X,
+                Y = coordinates.Y,
+                Style = $"resize: both; overflow: auto; ",
+            };
+
+        // ElementTypeBase elementTypeBase = await _elementService.GetElementTypeByType(type);
+        // string style = elementTypeBase.ToCssString();
+        // element.Style += style;
+
+        return element;
+    }
+
+    void addElement(ElementTypeBase element, PageDto page)
+    {
+        page.Elements.Add(element);
+    }
+
+    void DeleteElement(ElementTypeBase element)
+    {
+        curPage.Elements.Remove(element);
+    }
+
+    void ElementClicked(MouseEventArgs eventArgs, ElementTypeBase element)
+    {
+        ChangeCurElement(element);
+    }
+
+    void ChangeCurElement(ElementTypeBase element)
+    {
+        curElement = element;
+    }
+
+    // private async Task OnInputFileChange(InputFileChangeEventArgs e, ElementTypeBase element)
+    // {
+    //     var file = e.File;
+
+    //     using var stream = file.OpenReadStream(15 * 1024 * 1024);
+    //     var buffer = new byte[file.Size];
+    //     await stream.ReadAsync(buffer);
+
+    //     element.Content = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer)}";
+    // }
+
+    void ImageClicked()
+    {
+        showAddImage = !showAddImage;
+    }
+
+    // ---------  pages --------- //
+
+    bool showAddPageDialog = false;
+    string pageType = "Empty";
+    List<PageDto> pages = new();
+    PageDto curPage = new PageDto
+        {
+            Number = 0
+        };
+
+    void ChangeCurPage(int number)
+    {
+        if (number > 0 && number <= pages.Count)
+            curPage = pages[number - 1];
+    }
+
+    void ShowAddPageDialog()
+    {
+        showAddPageDialog = true;
+    }
+
+    async Task ConfirmAddPage()
+    {
+        AddPage(await CreatePage(pageType));
+        initPageInfo();
+    }
+
+    void initPageInfo()
+    {
+        showAddPageDialog = false;
+        pageType = "Empty";
+        curPage = pages.Count > 0 ? pages[^1] : curPage;
+    }
+
+    void AddPage(PageDto page)
+    {
+        pages.Add(page);
+    }
+
+    async Task<PageDto> CreatePage(string pageType)
+    {
+        CanvasSize canvasSize = new CanvasSize
+            {
+                Height = 400,
+                Width = 800,
+            };
+
+        PageDto page = new();
+
+        // switch (pageType)
+        // {
+        //     case "CoverPage":
+        //         page = await CreateCoverPage(canvasSize);
+        //         break;
+        //     case "Article":
+        //         page = await CreateArticlePage(canvasSize);
+        //         break;
+        //     case "Empty":
+        //         page = await CreateEmptyPage(canvasSize);
+        //         break;
+        //     case "Story":
+        //         page = await CreateEmptyPage(canvasSize);
+        //         break;
+        //     case "SerialStory":
+        //         page = await CreateEmptyPage(canvasSize);
+        //         break;
+        //     case "Interview":
+        //         page = await CreateEmptyPage(canvasSize);
+        //         break;
+        //     default:
+        //         page = await CreateEmptyPage(canvasSize);
+        //         break;
+        // }
+
+        page.Number = pages.Count + 1;
+
+        return page;
+    }
+
+    async Task<PageDto> CreateCoverPage(CanvasSize canvasSize)
+    {
+        List<ElementTypeBase> elements = new();
+
+        Coordinates coordinates = new Coordinates
+            {
+                X = 200,
+                Y = 20
+            };
+
+        ElementTypeBase header = await CreateElement("header", curPage.Number, coordinates);
+
+        elements.Add(header);
+
+        PageDto page = new PageDto
+            {
+                Name = "CoverPage",
+                Elements = elements
+            };
+
+        return page;
+    }
+
+    async Task<PageDto> CreateArticlePage(CanvasSize canvasSize)
+    {
+
+        List<ElementTypeBase> elements = new();
+        Coordinates coordinates = new Coordinates
+            {
+                X = 200,
+                Y = 50
+            };
+
+        ElementTypeBase paragraph = await CreateElement("paragraph", curPage.Number, coordinates);
+        elements.Add(paragraph);
+
+        PageDto page = new PageDto
+            {
+                Name = "Article",
+                Elements = elements
+            };
+
+        return page;
+    }
+
+    PageDto CreateEmptyPage(CanvasSize canvasSize)
+    {
+        List<ElementTypeBase> elements = new();
+
+        PageDto page = new PageDto
+            {
+                Name = "Empty",
+                Elements = elements
+            };
+
+        return page;
+    }
+
+    void DeletePage()
+    {
+        RemovePage(pages[numPageOnRightClick - 1]);
+        curPage = pages.LastOrDefault() ?? new PageDto { Number = 0 };
+        showContextMenu = false;
+    }
+
+    void RemovePage(PageDto page)
+    {
+        pages.Remove(page);
+
+        for (int i = 0; i < pages.Count; i++)
+        {
+            pages[i].Number = i + 1;
+        }
+    }
+
+    void ClearPage()
+    {
+        PageDto page = pages.FirstOrDefault(p => p.Number == numPageOnRightClick);
+        if (page != null)
+        {
+            page.Elements.Clear();
+        }
+
+        showContextMenu = false;
+    }
+
+    // --------- drag & drop & change --------- //
+
+    bool newElementInDragging = false;
+
+    async Task HandleDragStart(DragEventArgs e, ElementTypeBase element, string type)
+    {
+        if (element == null)
+        {
+            newElementInDragging = true;
+            element = await CreateElement(type, curPage.Number, new());
+        }
+        else
+            newElementInDragging = false;
+
+        ChangeCurElement(element);
+    }
+
+    async Task OnDrop(DragEventArgs eventArgs)
+    {
+        Console.WriteLine("OnDrop");
+        if (curElement is null)
+            return;
+
+        if (!newElementInDragging)
+        {
+            DeleteElement(curElement);
+        }
+
+        var coordinates = await _jsRuntime.InvokeAsync<Coordinates>("getCoordinates", eventArgs);
+        curElement.X = coordinates.X;
+        curElement.Y = coordinates.Y;
+        addElement(curElement, curPage);
+        newElementInDragging = false;
+        StateHasChanged();
+    }
+
+    // private async Task OnResizeStop(Element element)
+    // {
+    //     var size = await _jsRuntime.InvokeAsync<DomRect>("getElementSize", element.elementReference);
+    //     element.Width = size.Width;
+    //     element.Height = size.Height;
+    // }
+
+    // --------- classes --------- //
+
+    // class Page
+    // {
+    //     public int Number { get; set; } = 0;
+    //     public string Type { get; set; } = "empty";
+    //     public string Name { get; set; } = "";
+    //     public List<Element> elements { get; set; } = new();
+    // }
+
+    public class CanvasSize
+    {
+        public double Width { get; set; }
+        public double Height { get; set; }
+    }
+
+    public class Coordinates
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
+
+    // --------- initialize -------- //
+
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     categories = await _elementService.GetCategoriesAsync();
+
+    //     foreach (string category in categories)
+    //     {
+    //         List<ElementTypeBase> elements = await _elementService.GetElementsByCategoryAsync(category)
+    //                        ?? new List<ElementTypeBase>();
+    //         elementPerCategoryDict.Add(category, elements);
+    //     }
+    // }
+
+    protected override void OnInitialized()
+    {
+        //BuildCategoryDict();
+    }
+
+
+
+
+    // public class DomRect
+    // {
+    //     public double Width { get; set; }
+    //     public double Height { get; set; }
+    // }
+
+    // class Element
+    // {
+    //     public string Id { get; set; } = Guid.NewGuid().ToString();
+    //     public string Type { get; set; } = "";
+    //     public string Content { get; set; } = "";
+    //     public Coordinates Coordinates { get; set; } = new();
+    //     public int PageNumber { get; set; } = 0;
+    //     public double Width { get; set; } = 100;
+    //     public double Height { get; set; } = 100;
+    //     public TextInfo TextInfo { get; set; } = new();
+    //     public string Style { get; set; } = "";
+    //     public ElementReference elementReference { get; set; } = new();
+    // }
+
+    // class ElementTypeInfo
+    // {
+    //     public string Type { get; set; } = "default";
+    //     public string Category { get; set; } = "Other";
+    //     public string Label { get; set; } = "default";
+    //     public string Icon { get; set; } = "assets/icons/control_icons/icon_default";
+    //     public string Style { get; set; } = "display: block; max-width: 90%;  height: auto; max-height: 20%; max-width: 100%; overflow: hidden; margin: 2% auto; border: 0.5% solid #ddd; border-radius: 2%; box-shadow: 0 0.5% 1% rgba(0,0,0,0.1); cursor: move; background-color: #fafafa; padding: 1%;";
+    //     public HashSet<string> Tags { get; set; } = new HashSet<string>{};
+    //     public Dictionary<string, object> LinkedInfoDefault { get; set; } = new Dictionary<string, object> { };
+    // }
+
+    // class ElementText : Element
+    // {
+    //     public double FontSize { get; set; } = 30;
+    //     public string FontFamily { get; set; } = "'Arial', sans-serif";
+    //     public string FontWeight { get; set; } = "normal";
+    //     public string FontStyle { get; set; } = "normal";
+    //     public string TextAlign { get; set; } = "center";
+
+    //     public string ToString()
+    //     {
+    //         return $"font-size: {FontSize}em; " +
+    //                $"font-family: {FontFamily}; " +
+    //                $"font-weight: {FontWeight}; " +
+    //                $"font-style: {FontStyle}; " +
+    //                $"text-align: {TextAlign};";
+    //     }
+
+    // }
+
+
+    // --------- calling the functions --------- //
+
+
+    // Dictionary<string, ElementTypeInfo> elementTypesInfoDict = new()
+    //     {
+    //         ---------- TEXT & TITLES ----------
+
+    //         {
+    //             "header",
+    //             new ElementTypeInfo
+    //             {
+    //                 Type = "header",
+    //                 Category = "Text & Titles",
+    //                 Label = "Header",
+    //                 Icon = "assets/icons/control_icons/text&titles_icons/icon_header.png",
+    //                 Style = @"
+    //                     font-size: 100%;
+    //                     text-align: center;
+    //                     max-width: 100%;
+    //                     max-height: 100%;
+    //                     overflow: hidden;
+    //                     color: #222;
+    //                     margin: 2% auto;
+    //                     padding: 1%;
+    //                     cursor: text;",
+    //                 Tags = {"text"},
+    //                 LinkedInfoDefault = {
+    //                     {
+    //                         "text", new TextInfo
+    //                                 {
+    //                                     FontFamily = "'Georgia', serif",
+    //                                     FontSize = 2,
+    //                                     FontWeight = "bold",
+    //                                     FontStyle = "normal",
+    //                                     TextAlign = "center",
+    //                                 }
+    //                     },
+    //                 },
+    //             }
+    //         },
+
+    //         {
+    //             "subtitle",
+    //             new ElementTypeInfo
+    //             {
+    //                 Type = "subtitle",
+    //                 Category = "Text & Titles",
+    //                 Label = "Subtitle",
+    //                 Icon = "assets/icons/control_icons/text&titles_icons/icon_subtitle.png",
+    //                 Style = @"
+    //                     font-family: 'Arial', sans-serif;
+    //                     font-size: 100%;
+    //                     text-align: center;
+    //                     max-width: 100%;
+    //                     max-height: 100%;
+    //                     overflow: hidden;
+    //                     color: #444;
+    //                     margin: 1% auto;
+    //                     padding: 1%;",
+    //                 Tags = {"text"},
+    //                 LinkedInfoDefault = {
+    //                     {
+    //                         "text", new TextInfo
+    //                                 {
+    //                                    FontFamily = "'Arial', sans-serif",
+    //                                     FontSize = 1,
+    //                                     FontWeight = "normal",
+    //                                     FontStyle = "normal",
+    //                                     TextAlign = "center",
+    //                                 }
+    //                     }
+    //                 },
+    //             }
+    //         },
+
+    //         {
+    //             "paragraph",
+    //              new ElementTypeInfo
+    //             {
+    //                 Type = "paragraph",
+    //                 Category = "Text & Titles",
+    //                 Label = "Paragraph",
+    //                 Icon = "assets/icons/control_icons/text&titles_icons/icon_paragraph.png",
+    //                 Style = @"
+    //                     font-size: 60%;
+    //                     line-height: 140%;
+    //                     text-align: justify;
+    //                     color: #333;
+    //                     max-width: 100%;
+    //                     max-height: 100%;
+    //                     margin: 1% 0;
+    //                     padding: 2%;
+    //                     background: #fff;
+    //                     border: 0.3% dashed #ccc;
+    //                     border-radius: 1%;
+    //                     overflow: hidden;",
+    //                 Tags = {"text"},
+    //                 LinkedInfoDefault = {
+    //                      {
+    //                         "text", new TextInfo
+    //                                 {
+    //                                         FontFamily = "'Arial', sans-serif",
+    //                                         FontSize = 0.6,
+    //                                         FontWeight = "normal",
+    //                                         FontStyle = "normal",
+    //                                         TextAlign = "justify",
+    //                                 }
+    //                     }
+    //                 },
+    //             }
+    //         },
+
+    //         {
+    //             "quote",
+    //             new ElementTypeInfo
+    //             {
+    //                 Type = "quote",
+    //                 Category = "Text & Titles",
+    //                 Label = "Quote",
+    //                 Icon = "assets/icons/control_icons/text&titles_icons/icon_quote.png",
+    //                 Style = @"
+    //                     font-size: 60%;
+    //                     font-style: italic;
+    //                     text-align: left;
+    //                     color: #555;
+    //                     background: #fffbea;
+    //                     border-left: 1% solid #f7d061;
+    //                     max-width: 100%;
+    //                     max-height: 100%;
+    //                     padding: 2%;
+    //                     margin: 2% 0;
+    //                     overflow: hidden;",
+    //                 Tags = {"text"},
+    //                 LinkedInfoDefault = {
+    //                     {
+    //                         "text", new TextInfo
+    //                                 {
+    //                                     FontFamily = "'Arial', sans-serif",
+    //                                     FontSize = 0.6,
+    //                                     FontWeight = "normal",
+    //                                     FontStyle = "italic",
+    //                                     TextAlign = "left",
+    //                                 }
+    //                     }
+    //                 },
+    //             }
+    //         },
+
+    //         {
+    //             "list",
+    //             new ElementTypeInfo
+    //             {
+    //                 Type = "list",
+    //                 Category = "Text & Titles",
+    //                 Label = "Bullet List",
+    //                 Icon = "assets/icons/control_icons/text&titles_icons/icon_list.png",
+    //                 Style = @"
+    //                     font-size: 60%;
+    //                     line-height: 140%;
+    //                     text-align: left;
+    //                     color: #444;
+    //                     max-width: 100%;
+    //                     max-height: 100%;
+    //                     margin: 2% 0;
+    //                     padding-left: 4%;
+    //                     overflow: hidden;",
+    //                 Tags = {"text"},
+    //                 LinkedInfoDefault = {
+    //                       {
+    //                         "text", new TextInfo
+    //                                 {
+    //                                     FontFamily = "'Arial', sans-serif",
+    //                                     FontSize = 0.6,
+    //                                     FontWeight = "normal",
+    //                                     FontStyle = "normal",
+    //                                     TextAlign = "left",
+    //                                 }
+    //                     }
+    //                 },
+    //             }
+    //         },
+
+    //         ---------- MEDIA ----------
+    //         {
+    //             "image",
+    //             new ElementTypeInfo
+    //             {
+    //                 Type = "image",
+    //                 Category = "Images & Media",
+    //                 Label = "Image",
+    //                 Icon = "assets/icons/control_icons/images&media_icons/icon_image.png",
+    //                 Style = @"
+    //                     display: inline-flex;
+    //                     align-items: center;
+    //                     gap: 10px;
+    //                     padding: 12px 20px;
+    //                     background: linear-gradient(135deg, #4facfe, #00f2fe);
+    //                     color: white;
+    //                     font-weight: bold;
+    //                     border-radius: 12px;
+    //                     box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    //                     cursor: pointer;
+    //                     transition: transform 0.2s ease, box-shadow 0.2s ease;",
+    //                 Tags = {"files"},
+    //             }
+    //         },
+
+
+    //     };
+
+
+    // ---------  elements ---------
+
+
+
+
+}
+
+
